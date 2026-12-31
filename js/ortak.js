@@ -1,15 +1,19 @@
 // Ortak parçalar: sabitler, ses, televizyon sahnesi.
 (()=>{'use strict';
-// Dil sayfadan gelir: ana sayfa Türkçe, de/ Almanca. _(türkçe, almanca) o dildeki metni verir.
-const DE=document.documentElement.lang==='de',_=(tr,de)=>DE?de:tr,LOC=_('tr-TR','de-DE');
-const PARA=DE?[0,50,100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,500000,1000000]:[0,2000,5000,7500,10000,20000,30000,50000,100000,200000,300000,500000,1000000,2000000,4000000,10000000];
-const BARAJ=DE?[5,10]:[5,7,10], H='ABCD', $=(s,r=document)=>r.querySelector(s);
-const tl=n=>n.toLocaleString(LOC)+_(' TL',' €'), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const lk=k=>(DE&&k!=='pid'&&k!=='ad'?'mly_de_':'mly_')+k;
-const LS={get(k,d){try{const v=localStorage.getItem(lk(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(lk(k),JSON.stringify(v))}catch(e){}}};
+// Dil: _(türkçe, almanca) o an seçili dildeki metni verir. Ödül basamakları ayrı tutulur,
+// çünkü katılan kişi kendi ekranını başka dilde görse de para sunucunun dilindedir.
+let dil='tr',pd='tr';const _=(tr,de)=>dil==='de'?de:tr,LOC=()=>_('tr-TR','de-DE'),ic=x=>Array.isArray(x)?_(x[0],x[1]):x;
+const PB={tr:[0,2000,5000,7500,10000,20000,30000,50000,100000,200000,300000,500000,1000000,2000000,4000000,10000000],de:[0,50,100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,500000,1000000]},BB={tr:[5,7,10],de:[5,10]};
+const PARA=[...PB.tr],BARAJ=[...BB.tr],H='ABCD',$=(s,r=document)=>r.querySelector(s);
+const dilSec=d=>{dil=d==='de'?'de':'tr';document.documentElement.lang=dil},paraSec=d=>{pd=d==='de'?'de':'tr';PARA.splice(0,99,...PB[pd]);BARAJ.splice(0,99,...BB[pd])};
+const kur=(n,a,b)=>{const i=PB[a].indexOf(n);return i<0?n:PB[b][i]}; // aynı basamağın öbür dildeki ödülü
+const dilDug=()=>`<span class="dm" role="group" aria-label="Dil / Sprache">${[['tr','Türkçe'],['de','Deutsch']].map(([k,a])=>`<button type="button" data-dil="${k}" lang="${k}" title="${a}" aria-label="${a}" aria-pressed="${k===dil}">${k.toUpperCase()}</button>`).join('')}</span>`;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dil]');if(b&&b.dataset.dil!==dil&&ML.dilDegis)ML.dilDegis(b.dataset.dil)});
+const tl=n=>n.toLocaleString(LOC())+(pd==='de'?' €':' TL'), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('mly_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mly_'+k,JSON.stringify(v))}catch(e){}}};
 const yz=n=>_('%'+n,n+' %'),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 const IC={tel:'<svg viewBox="0 0 56 50"><circle cx="17" cy="14" r="8"/><path d="M4 44c0-12 6-17 13-17s13 5 13 17"/><path d="M34 8h18v14H42l-6 6v-6h-2z"/></svg>',sey:'<svg viewBox="0 0 56 50"><circle cx="28" cy="13" r="8"/><path d="M14 45c0-12 6-18 14-18s14 6 14 18"/><circle cx="9" cy="19" r="5"/><circle cx="47" cy="19" r="5"/><path d="M2 42c0-8 3-12 8-12M54 42c0-8-3-12-8-12"/></svg>',yari:'50:50',cift:'×2'};
-const JN={tel:_('Yanındakine sor','Joker fragen'),sey:_('Seyirciye sor','Publikum fragen'),yari:_('Yarı yarıya','Fünfzig-fünfzig'),cift:_('Çift cevap','Doppelte Antwort')};
+const JN={get tel(){return _('Yanındakine sor','Joker fragen')},get sey(){return _('Seyirciye sor','Publikum fragen')},get yari(){return _('Yarı yarıya','Fünfzig-fünfzig')},get cift(){return _('Çift cevap','Doppelte Antwort')}};
 
 /* ================= SES (özgün sentez) ================= */
 const Snd=(()=>{let c,g,bedT,bedN=null,step=0,nt=0,vol=.7;
@@ -64,20 +68,21 @@ const kad=`<div class="timer"><svg viewBox="0 0 250 250"><circle class="tik" cx=
 
 /* ================= TV GÖRÜNÜMÜ ================= */
 class TV{
- constructor(root){this.r=root;this.amb=amblem();root.classList.add('tvwrap');
+ constructor(root){this.r=root;root.classList.add('tvwrap');this.yaz();new ResizeObserver(()=>this.fit()).observe(root)}
+ yaz(){const root=this.r;this.dl=dil+pd;this.amb=amblem();
   root.innerHTML=`<div class="stage">${sahne()}<div class="perde"></div><div class="mood"></div>
   <div class="game"><div class="top"><div class="joks">${['yari','tel','sey','cift'].map(k=>`<div class="jk" data-j="${k}">${IC[k]}</div>`).join('')}</div><div class="who"></div></div>
   <div class="mid"></div><div class="q"><div class="rail" style="top:93px"></div><div class="hx"><div class="o"></div><div class="n"></div><div class="t"></div></div></div>
   <div class="opts"><div class="rail" style="top:50px"></div><div class="rail" style="top:170px"></div>${[0,1,2,3].map(i=>`<div class="hx op" data-o="${i}" style="left:${i%2?748:60}px;top:${i>1?120:0}px"><div class="o"></div><div class="n"></div><div class="t"><b>${H[i]}:</b><span></span></div></div>`).join('')}</div>
   <div class="ovh"></div><div class="lad">${PARA.slice(1).map((p,i)=>`<div class="${BARAJ.includes(i+1)?'baraj':''}"><i>${i+1}</i><b>${tl(p)}</b></div>`).join('')}</div></div><div class="fullh"></div></div>`;
   this.s=$('.stage',root);this.fit=()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;const k=Math.min(w/1920,h/1080);this.s.style.transform=`translate(${(w-1920*k)/2}px,${(h-1080*k)/2}px) scale(${k})`};
-  new ResizeObserver(this.fit).observe(root);this.fit()}
+  this.fit()}
  html(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
- render(v){const s=this.s,g=$('.game',s),F=$('.fullh',s);s.dataset.ph=v.ph==='idle'&&v.room?'lob':v.ph;s.dataset.mood=v.ph!=='q'?'':v.okI!=null?(v.good?'ok':'bad'):v.lockI!=null?'lock':'';s.classList.toggle('m2',v.n>5&&v.n<=10);s.classList.toggle('m3',v.n>10);
+ render(v){if(this.dl!==dil+pd)this.yaz();const s=this.s,g=$('.game',s),F=$('.fullh',s);s.dataset.ph=v.ph==='idle'&&v.room?'lob':v.ph;s.dataset.mood=v.ph!=='q'?'':v.okI!=null?(v.good?'ok':'bad'):v.lockI!=null?'lock':'';s.classList.toggle('m2',v.n>5&&v.n<=10);s.classList.toggle('m3',v.n>10);
   const inGame=v.ph==='ladder'||v.ph==='q';g.hidden=!inGame;
   if(!inGame){let h='';
    if(v.ph==='idle')h=`<div class="logo">${this.amb}</div>${v.room?`<div class="join"><p>${_('Telefonunla katıl','Mach mit am Handy')}</p><div class="qr">${qr(v.room.url)}</div><b>${esc(v.room.code)}</b><small>${esc(v.room.url.replace(/^https?:\/\//,'').replace(/\?.*/,''))}</small><div class="plist">${v.room.pl.slice(0,14).map(n=>`<span>${esc(n)}</span>`).join('')||_('<em>Henüz katılan yok</em>','<em>Noch niemand dabei</em>')}</div></div>`:''}`;
-   if(v.ph==='end'){const mil=v.won===PARA[15];h=`<div class="full">${mil?Array.from({length:110},(_,i)=>`<div class="conf" style="left:${(i*137)%1920}px;background:${['#ffc44d','#21c063','#6d8bff','#ff6b8a','#fff'][i%5]};animation-duration:${3+(i%7)*.5}s;animation-delay:-${(i%11)*.5}s"></div>`).join(''):''}<div class="son"><div class="big1">${esc(v.name)}</div><div class="big2" style="font-size:${mil?210:190}px">${tl(v.won)}</div><div class="big3">${esc(v.endText)}</div></div></div>`}
+   if(v.ph==='end'){const mil=v.won===PARA[15];h=`<div class="full">${mil?Array.from({length:110},(_,i)=>`<div class="conf" style="left:${(i*137)%1920}px;background:${['#ffc44d','#21c063','#6d8bff','#ff6b8a','#fff'][i%5]};animation-duration:${3+(i%7)*.5}s;animation-delay:-${(i%11)*.5}s"></div>`).join(''):''}<div class="son"><div class="big1">${esc(v.name)}</div><div class="big2" style="font-size:${mil?210:190}px">${tl(v.won)}</div><div class="big3">${esc(ic(v.endText))}</div></div></div>`}
    if(v.ph==='board')h=`<div class="full"><div class="tblk"><h2>${_('Gecenin sıralaması','Die Rangliste')}</h2><div class="tbl">${v.board.slice(0,10).map((b,i)=>`<div><i>${i+1}</i><b>${esc(b.name)}</b><em>${tl(b.won)}</em></div>`).join('')||_('Henüz yarışan yok','Noch hat niemand gespielt')}</div></div></div>`;
    this.html(F,h);this.html($('.ovh',s),'');return}
   this.html(F,'');
@@ -107,5 +112,5 @@ class TV{
 
 const qr=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return''}};
 const uyan=()=>{let w;const f=()=>{if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(x=>w=x).catch(()=>{})};f();document.addEventListener('visibilitychange',f)};
-window.ML={DE,_,LOC,yz,BC:'ekip-milyoner'+_('','-de'),PARA,BARAJ,H,$,tl,esc,LS,hash,IC,JN,Snd,TV,qr,uyan,amblem,sahne,pips};
+window.ML={get dil(){return dil},get para(){return pd},_,LOC,ic,dilSec,paraSec,kur,dilDug,yz,BC:'ekip-milyoner',PARA,BARAJ,H,$,tl,esc,LS,hash,IC,JN,Snd,TV,qr,uyan,amblem,sahne,pips};
 })();
