@@ -1,5 +1,5 @@
 // Sunucu paneli ve oyun motoru. Yalnızca oyunu yöneten kişinin tarayıcısında çalışır.
-ML.sunucu=BANK=>{'use strict';const{PARA,BARAJ,H,$,tl,esc,LS,hash,JN,Snd,TV,qr}=ML;
+ML.sunucu=BANK=>{'use strict';const{PARA,BARAJ,H,$,tl,esc,LS,hash,JN,Snd,TV,qr,IC}=ML;
 /* ================= OYUN MOTORU ================= */
 const CFG=Object.assign({t1:15,t2:45,ciftAt:10,vol:.7,phone:30},LS.get('cfg',{}));
 let used=new Set(LS.get('used',[])),board=LS.get('board',[]),hist=[],solo=false,peek=false,lockAt=0,tvWin=null,tvSeen=0,tvAud=false;
@@ -79,16 +79,17 @@ function openTV(){tvWin=window.open(location.href.split('#')[0]+'#tv','milyonerT
 
 /* ================= PANEL ================= */
 document.title='Ekip Milyoner: sunucu paneli';
-document.body.innerHTML=`<div class="host" id="host"><div class="bar0"><strong>Ekip Milyoner</strong><span class="st" id="st"></span><button class="b hot" id="btv">TV ekranını aç</button><button class="b" id="bsolo">Tek ekran modu</button><button class="b" id="bmute"></button><button class="b" id="bset">Ayarlar</button><button class="b" id="bhelp">Yardım</button></div>
+const IK=(d)=>`<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,IKN={tv:'M3 5h18v12H3zM8 21h8',tek:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',ses:'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',sus:'M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4',ayar:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',yar:'M9 9a3 3 0 1 1 4 2.8c-.8.4-1 1-1 2.2M12 17.5v.5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',geri:'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2',goz:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',deg:'M4 9h14l-4-4M20 15H6l4 4',cek:'M10 4H4v16h6M9 12h12M17 8l4 4-4 4',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2',ars:'M3 7l2-3h14l2 3v13H3zM3 7h18M12 10v7M9 14l3 3 3-3'},ikon=k=>IK(IKN[k]);
+
+document.body.innerHTML=`<div class="host" id="host"><div class="bar0"><strong><img src="img/icon-192.png" width="34" height="34" alt="">Ekip Milyoner</strong><span class="st" id="st"></span><button class="b hot" id="btv">${ikon('tv')}TV ekranını aç</button><button class="b" id="bsolo">${ikon('tek')}Tek ekran</button><button class="b" id="bmute"></button><button class="b" id="bset">${ikon('ayar')}Ayarlar</button><button class="b" id="bhelp">${ikon('yar')}Yardım</button></div>
 <div class="grid"><div class="col"><div class="prev" id="prev"></div><div class="hq" id="hq"></div><div class="obs">${[0,1,2,3].map(i=>`<button class="ob" data-i="${i}"></button>`).join('')}</div></div>
 <div class="col"><div class="cue" id="cue"></div><button class="main" id="main"></button>
 <div class="pn" id="vp" hidden><h3>Seyirci oyları</h3><div class="vot">${[0,1,2,3].map(i=>`<div><b style="color:var(--gold)">${H[i]}</b> <span></span><button class="b" data-v="${i}">+1</button><button class="b" data-w="${i}">−1</button></div>`).join('')}</div></div>
 <div class="pn" id="odapn"></div>
-<div class="pn"><h3>Jokerler</h3><div class="row">${['yari','tel','sey','cift'].map((k,i)=>`<button class="b" data-j="${k}">${i+1}. ${JN[k]}</button>`).join('')}</div></div>
-<div class="pn"><h3 id="th">Süre</h3><div class="row"><button class="b" id="bp">Durdur</button><button class="b" id="bm">+15 saniye</button></div></div>
-<div class="row"><button class="b" id="bu">Geri al (Z)</button><button class="b" id="bpk">Cevabı gör</button><button class="b" id="bsw">Soruyu değiştir</button><button class="b dgr" id="bw">Çekiliyor</button></div>
-<div class="row"><button class="b" id="bnew">Yarışmayı bitir, yeni yarışmacı</button><button class="b" id="bbd">Sıralama</button></div>
-<div class="cue" id="cnt" style="color:var(--mut);font-size:15px"></div><div class="row"><button class="b" id="bars">Soru arşivi yükle</button></div></div></div></div><div class="solo" id="solo" hidden><div id="stv" style="height:100%"></div><div class="keys">Boşluk: ileri · A-D: cevap · 1-4: joker · P: süre · K: çekil · Z: geri al · Esc: panele dön</div></div>`;
+<div class="pn"><h3>Jokerler</h3><div class="gj">${['yari','tel','sey','cift'].map((k,i)=>`<button class="jb" data-j="${k}" title="Tuş: ${i+1}"><u>${IC[k]}</u><span>${JN[k]}</span></button>`).join('')}</div></div>
+<div class="pn sur"><h3 id="th">Süre</h3><div class="row"><button class="b" id="bp">Durdur</button><button class="b" id="bm">+15 saniye</button></div></div>
+<div class="arac"><button class="b" id="bu" title="Tuş: Z">${ikon('geri')}Geri al</button><button class="b" id="bpk"></button><button class="b" id="bsw">${ikon('deg')}Soruyu değiştir</button><button class="b dgr" id="bw" title="Tuş: K">${ikon('cek')}Çekiliyor</button></div>
+<div class="row alt"><button class="b" id="bnew">Yarışmayı bitir</button><button class="b" id="bbd">Sıralama</button><button class="b" id="bars">Soru arşivi</button></div><p id="cnt"></p></div></div></div><div class="solo" id="solo" hidden><div id="stv" style="height:100%"></div><div class="keys">Boşluk: ileri · A-D: cevap · 1-4: joker · P: süre · K: çekil · Z: geri al · Esc: panele dön</div></div>`;
 const pv=new TV($('#prev')),sv=new TV($('#stv'));
 let dlg=null;
 function box(html,on){close();dlg=document.createElement('div');dlg.className='dlg';dlg.innerHTML='<div role="dialog" aria-modal="true">'+html+'</div>';document.body.append(dlg);dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))close()});on&&on(dlg);const f=dlg.querySelector('input,select,.hot');f&&f.focus()}
@@ -131,8 +132,8 @@ function gelen(pid,m){ // misafirden gelen her şey burada denetlenir
 function odaAc(kod){if(net)return;const ab='ABCDEFGHJKLMNPRSTUVYZ',r=new Uint32Array(4);crypto.getRandomValues(r);oda=kod||[...r].map(x=>ab[x%ab.length]).join('');odaDurum='açılıyor';
  net=ML.Net.host(oda,{msg:gelen,gone(pid){const p=P.get(pid);if(p){p.on=false;up()}},state(s){odaDurum=s;if(s==='dolu'&&!kod){odaKapat();odaAc()}else odaPanel()}});LS.set('oda',oda);up()}
 function odaKapat(){if(net)net.close();net=null;oda=null;P.clear();LS.set('oda',null);LS.set('kisi',{});up()}
-function kopya(b,t){const ok=()=>{const o=b.textContent;b.textContent='Kopyalandı';setTimeout(()=>b.textContent=o,1500)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok).catch(()=>prompt('Linki kopyala',t))}
-function odaPanel(){const e=$('#odapn');if(!e)return;const h=net?`<h3>Online oda: ${esc(odaDurum)}</h3><div class="odak"><b>${esc(oda)}</b><button class="b hot" data-o="link">Linki kopyala</button><button class="b" data-o="qr">QR kod</button><button class="b" data-o="kapat">Kapat</button></div><div class="chips">${[...P.values()].filter(p=>p.on||p.pid===S.pid).map(p=>`<span class="${p.on?'':'off'}">${esc(p.name)}${p.tv?' (TV)':p.pid===S.pid?' (yarışmacı)':''}${p.on?'':' koptu'}<button data-at="${p.id}" aria-label="${esc(p.name)} odadan çıkar">×</button></span>`).join('')||'<em>Henüz katılan yok. Linki gönder.</em>'}</div>`:
+function kopya(b,t){const ok=()=>{const o=b.innerHTML;b.textContent='Kopyalandı';setTimeout(()=>b.innerHTML=o,1500)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok).catch(()=>prompt('Linki kopyala',t))}
+function odaPanel(){const e=$('#odapn');if(!e)return;const h=net?`<h3>Online oda: ${esc(odaDurum)}</h3><div class="odak"><b>${esc(oda)}</b><button class="b hot" data-o="link">${ikon('link')}Linki kopyala</button><button class="b" data-o="qr">${ikon('qr')}QR kod</button><button class="b" data-o="kapat">Kapat</button></div><div class="chips">${[...P.values()].filter(p=>p.on||p.pid===S.pid).map(p=>`<span class="${p.on?'':'off'}">${esc(p.name)}${p.tv?' (TV)':p.pid===S.pid?' (yarışmacı)':''}${p.on?'':' koptu'}<button data-at="${p.id}" aria-label="${esc(p.name)} odadan çıkar">×</button></span>`).join('')||'<em>Henüz katılan yok. Linki gönder.</em>'}</div>`:
  `<h3>Online oyna</h3><div class="row"><button class="b hot" data-o="ac">Online oda aç</button></div>`;if(e._h!==h){e._h=h;e.innerHTML=h}}
 $('#odapn').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const o=b.dataset.o;
  if(o==='ac'){Snd.init();odaAc()}if(o==='link')kopya(b,link());
@@ -151,8 +152,8 @@ function panel(){odaPanel();const g=guide(),m=$('#main');m.disabled=!!g.off;m.in
  document.querySelectorAll('.ob').forEach((b,i)=>{const on=S.ph==='q'&&S.q;b.innerHTML=`<b>${H[i]}</b>${on?esc(S.q[1+i]):''}`;b.disabled=!on||S.shown<4||S.lock!=null||S.done||S.out||!!S.ov||S.elim.includes(i)||S.wrong.includes(i);b.className='ob'+(on&&S.done&&S.q[5]===i?' ok':S.sel===i||S.lock===i?' sel':'')+(on&&peek&&S.q[5]===i?' peek':'')});
  document.querySelectorAll('.pn [data-j]').forEach(b=>b.disabled=!jokOk(b.dataset.j));
  const vp=$('#vp');vp.hidden=!(S.ov&&S.ov.k==='sey'&&!S.ov.show);if(!vp.hidden)vp.querySelectorAll('.vot>div').forEach((d,i)=>{$('span',d).textContent=tally()[i];d.querySelectorAll('button').forEach(b=>b.disabled=S.elim.includes(i))});
- $('#bu').disabled=!hist.length;$('#bw').disabled=!((S.ph==='q'||S.ph==='ladder')&&!S.done&&S.lock==null&&!S.cift);$('#bsw').disabled=!(S.ph==='q'&&!S.done&&S.lock==null);$('#bpk').disabled=!(S.ph==='q'&&S.q);$('#bpk').textContent=peek?'Cevabı gizle':'Cevabı gör';
- $('#bnew').disabled=S.ph==='idle';$('#bbd').disabled=S.ph==='q'||S.ph==='ladder';$('#bmute').textContent=+CFG.vol?'Sesi kapat':'Sesi aç';
+ $('#bu').disabled=!hist.length;$('#bw').disabled=!((S.ph==='q'||S.ph==='ladder')&&!S.done&&S.lock==null&&!S.cift);$('#bsw').disabled=!(S.ph==='q'&&!S.done&&S.lock==null);$('#bpk').disabled=!(S.ph==='q'&&S.q);$('#bpk').innerHTML=ikon('goz')+(peek?'Cevabı gizle':'Cevabı gör');
+ $('#bnew').disabled=S.ph==='idle';$('#bbd').disabled=S.ph==='q'||S.ph==='ladder';$('#bmute').innerHTML=+CFG.vol?ikon('ses')+'Sesi kapat':ikon('sus')+'Sesi aç';
  $('#cnt').textContent=`${TOT.toLocaleString('tr-TR')} soruluk banka${ML.arsivVar?', arşivin yüklü':''}.`;tpanel();stat()}
 function tpanel(){const o=S.ov&&S.ov.k==='tel'?S.ov:null,x=o||S,has=S.ph==='q'&&!S.done&&x.total>0;$('#th').textContent=has?`${o?'Konuşma süresi':'Süre'}: ${Math.ceil(x.left)} sn${x.run?'':' (duruyor)'}`:S.ph==='q'&&!S.total?'Süre: bu soruda sınır yok':'Süre';$('#bp').textContent=x.run?'Durdur (P)':'Başlat (P)';$('#bp').disabled=!has||x.left<=0||(!o&&(S.shown<4||S.lock!=null||!!S.ov));$('#bm').disabled=!has||!!o||S.lock!=null}
 /* ---- saat ---- */

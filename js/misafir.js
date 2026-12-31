@@ -1,5 +1,5 @@
 // Katılanların ekranı: yarışmacı, seyirci, telefon jokeri ya da büyük ekran (?tv=1).
-ML.misafir=(kod,tv)=>{'use strict';const{PARA,BARAJ,H,$,tl,esc,LS,IC,JN,Snd,TV}=ML;
+ML.misafir=(kod,tv)=>{'use strict';const{PARA,BARAJ,H,$,tl,esc,LS,IC,JN,Snd,TV,amblem,sahne,pips}=ML;
 const rid=()=>[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');
 let pid=LS.get('pid',null);if(!pid){pid=rid();LS.set('pid',pid)}if(tv)pid='tv'+rid();
 let ad=tv?'Ekran':LS.get('ad',''),net=null,L=null,ses=tv||matchMedia('(min-width:900px) and (pointer:fine)').matches,durum='',rs=null;
@@ -8,9 +8,9 @@ document.body.innerHTML=`<div class="g${tv?' tvm':''}"><header class="gh"><b>${e
 <div class="gtv" id="gtv"></div><div class="gm" id="gm"></div>
 <div class="ga"><p class="gb" id="gb"></p><div class="gos" id="gos">${[0,1,2,3].map(i=>`<button class="go" data-i="${i}"><i></i><b>${H[i]}</b><span></span><em></em></button>`).join('')}</div>
 <form id="gr" hidden><div class="row"><label><input type="radio" name="em" value="1" checked> Eminim</label><label><input type="radio" name="em" value="0"> Emin değilim</label></div><input id="gmsg" maxlength="70" autocomplete="off" placeholder="Kısa not (istersen)" aria-label="Kısa not"><button class="main" id="gyol">Cevabımı gönder</button></form>
-<div class="gj" id="gj" hidden>${['yari','tel','sey','cift'].map(k=>`<button class="b" data-j="${k}">${IC[k]}<span>${JN[k]}</span></button>`).join('')}<button class="b dgr" data-j="walk">Çekil</button></div></div>
+<div class="gj" id="gj" hidden>${['yari','tel','sey','cift'].map(k=>`<button class="jb" data-j="${k}"><u>${IC[k]}</u><span>${JN[k]}</span></button>`).join('')}<button class="jb cek" data-j="walk"><u><svg viewBox="0 0 56 50"><path d="M24 6H8v38h16M22 25h28M39 13l12 12-12 12"/></svg></u><span>Çekil</span></button></div></div>
 <footer id="gf"></footer></div>`;
-const st=new TV($('#gtv'));let dlg=null;
+const st=new TV($('#gtv')),SC=sahne(),AM=amblem();let dlg=null;
 const kapat=()=>{if(dlg){dlg.remove();dlg=null}};
 function kutu(h,on){kapat();dlg=document.createElement('div');dlg.className='dlg';dlg.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>';document.body.append(dlg);dlg.addEventListener('click',e=>{if(e.target===dlg&&!dlg.dataset.sabit||e.target.closest('[data-x]'))kapat()});on(dlg)}
 const sor=(b,p,ok,f)=>kutu(`<h2>${esc(b)}</h2><p>${esc(p)}</p><div class="row"><button class="b hot" id="dy">${esc(ok)}</button><button class="b" data-x>Vazgeç</button></div>`,d=>$('#dy',d).onclick=()=>{kapat();f()});
@@ -28,11 +28,11 @@ function ciz(){const{v,me,pl}=L,y=me.rol==='y',t=me.rol==='t',q=v.ph==='q',oy=q&
  st.render(v);$('#gad').textContent=tv?'Büyük ekran':me.name;
  // dar ekran bölümü
  const sr=v.ov&&v.ov.k==='tel'?v.ov.t:v.t;let h='';
- if(v.ph==='idle')h=`<div class="gx"><h1><small>Ekip</small>MİLYONER</h1><p>Hazırsın. Sunucu yarışmayı birazdan başlatır.</p></div>`;
+ if(v.ph==='idle')h=`<div class="gx bek">${SC}${AM}<h2>Hazırsın</h2><p>Sunucu yarışmayı birazdan başlatır.</p></div>`;
  if(v.ph==='ladder')h=`<div class="gx"><p>${esc(v.name)}</p><h2>${v.n}. soru: ${tl(PARA[v.n])}</h2><ol class="gl">${PARA.slice(1).map((p,i)=>`<li class="${i+1===v.n?'cur':''}${i+1<v.n?' done':''}${BARAJ.includes(i+1)?' brj':''}"><span>${i+1}</span>${tl(p)}</li>`).reverse().join('')}</ol></div>`;
- if(v.ph==='end')h=`<div class="gx"><p>${esc(v.name)}</p><h1>${tl(v.won)}</h1><p>${esc(v.endText)}</p></div>`;
+ if(v.ph==='end')h=`<div class="gx bek">${SC}<p>${esc(v.name)}</p><h1>${tl(v.won)}</h1><p>${esc(v.endText)}</p></div>`;
  if(v.ph==='board')h=`<div class="gx"><h2>Gecenin sıralaması</h2><ol class="gl">${v.board.map((b,i)=>`<li class="${i?'':'cur'}"><span>${i+1}</span><u>${esc(b.name)}</u>${tl(b.won)}</li>`).join('')||'Henüz yarışan yok'}</ol></div>`;
- if(q)h=`<div class="gi"><div><b>${esc(v.name)}</b>${v.n}. soru, ${tl(PARA[v.n])}</div>${sr&&v.okI==null?`<span class="gt${sr.left<=5?' low':''}">${Math.ceil(sr.left)}</span>`:''}</div><div class="gq">${esc(v.q)}</div>`;
+ if(q)h=`<div class="gi"><div><b>${esc(v.name)}</b>${v.n}. soru, ${tl(PARA[v.n])}</div>${sr&&v.okI==null?`<span class="gt${sr.left<=5?' low':''}">${Math.ceil(sr.left)}</span>`:''}</div>${pips(v.n,v.good)}<div class="gq"><span>${esc(v.q)}</span></div>`;
  html($('#gm'),h);
  // şıklar
  const sec=y&&q&&v.o.length===4&&v.lockI==null&&v.okI==null&&!v.ov&&!me.out,cev=t&&q&&!v.ov.rep&&sr.left>0,can=sec||oyAcik||cev;

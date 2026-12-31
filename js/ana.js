@@ -14,9 +14,9 @@ async function banka(){let a=null;try{a=await kv('readonly',s=>s.get('arsiv'))}c
  const nk=q=>(q[0]+q[1+q[5]]).toLocaleLowerCase('tr').replace(/[^\p{L}\d]/gu,''),g=new Set(a.flat().map(nk));return window.BANK.map((l,i)=>a[i].concat(l.filter(q=>!g.has(nk(q)))))}
 const yonet=async()=>{history.replaceState(null,'','#yonet');ML.sunucu(await banka())};
 const s=LS.get('state',null);if(location.hash==='#yonet')return yonet();
-document.body.innerHTML=`<main class="home"><h1><small>Ekip</small>MİLYONER</h1><p>15 soru, 4 joker, 10 milyon. Biri sunar, biri yarışır, herkes oy verir.</p>
+document.body.innerHTML=`<main class="home"><div class="hsc">${ML.sahne()}</div><div class="hamb">${ML.amblem()}</div><div class="hp"><p>15 soru, 4 joker, 10 milyon. Biri sunar, biri yarışır, herkes oy verir.</p>
 <button class="main" id="hs">${s&&s.ph!=='idle'?'Yarışmaya devam et':'Yarışmayı sun'}</button>
-<form id="hk"><label for="hc">Bir odaya katıl</label><div><input id="hc" maxlength="6" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="b">Katıl</button></div></form></main>`;
+<form id="hk"><label for="hc">Bir odaya katıl</label><div><input id="hc" maxlength="6" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="b">Katıl</button></div></form></div></main>`;
 $('#hs').onclick=()=>{ML.Snd.init();yonet()};
 $('#hk').onsubmit=e=>{e.preventDefault();const c=$('#hc').value.toLocaleUpperCase('en').replace(/[^A-Z]/g,'');if(c)location.search='?oda='+c};
 })();

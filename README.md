@@ -20,7 +20,7 @@ Bazı okul, iş ve mobil ağlarda bu bağlantı engellenebilir.
 ## Sorular
 
 `js/sorular.js` içinde 15 zorluk basamağında 3.400'den fazla soru var. Bir kısmı [Kafa Kafaya](https://github.com/MrDarkRock/kafa-kafaya) oyunundan geliyor.
-Panelin altındaki "Soru arşivi yükle" ile kendi soru dosyanı ekleyebilirsin. Dosya yalnızca senin tarayıcında saklanır.
+Panelin altındaki "Soru arşivi" ile kendi soru dosyanı ekleyebilirsin. Dosya yalnızca senin tarayıcında saklanır.
 Biçim: 15 listelik bir JSON, her soru `[soru, A, B, C, D, doğru şıkkın sırası (0-3)]`.
 
 ## Dosyalar
