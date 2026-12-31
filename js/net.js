@@ -1,18 +1,18 @@
 // Bağlantı: herkes yalnızca sunucunun tarayıcısına bağlanır (WebRTC, PeerJS).
 // Ücretsiz PeerJS sunucusu yalnızca ilk buluşma için kullanılır.
-(()=>{'use strict';
+(()=>{'use strict';const _=ML._;
 const PRE='ekip-milyoner-',opts=()=>window.ML_PEER||{};
 const wire=p=>p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},2000));
 
 function host(code,h){
  let peer,dead=false,tries=0;const C=new Map(); // pid -> {c,at}
  const open=()=>{if(dead)return;const p=peer=new Peer(PRE+code.toLowerCase(),opts());let up=false;
-  p.on('open',()=>{up=true;tries=0;h.state('açık')});
+  p.on('open',()=>{up=true;tries=0;h.state(_('açık','offen'))});
   p.on('error',e=>{if(dead||peer!==p)return;if(up&&!p.destroyed)return;p.destroy();
    // Sayfa yenilenince eski ad birkaç saniye dolu görünebilir.
    if(e.type==='unavailable-id'&&tries>=10){h.state('dolu');return}
-   h.state(e.type==='unavailable-id'?'yeniden açılıyor':'bağlantı yok, yeniden deneniyor');tries++;setTimeout(open,2500)});
-  p.on('disconnected',()=>{if(up&&!dead)h.state('yeniden bağlanıyor')});wire(p);
+   h.state(e.type==='unavailable-id'?_('yeniden açılıyor','wird wieder geöffnet'):_('bağlantı yok, yeniden deneniyor','keine Verbindung, neuer Versuch'));tries++;setTimeout(open,2500)});
+  p.on('disconnected',()=>{if(up&&!dead)h.state(_('yeniden bağlanıyor','verbindet neu'))});wire(p);
   p.on('connection',c=>{let pid=null;
    c.on('data',m=>{if(!m||typeof m!=='object')return;
     if(!pid){if(m.t!=='hi'||typeof m.pid!=='string'||m.pid.length<8||m.pid.length>40)return;pid=m.pid;const o=C.get(pid);C.set(pid,{c,at:Date.now()});if(o&&o.c!==c){try{o.c.send({t:'bye',why:'baska'})}catch(e){}setTimeout(()=>o.c.close(),400)}}

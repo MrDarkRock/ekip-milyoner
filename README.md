@@ -3,6 +3,8 @@
 Aile ve arkadaşlarla bilgi yarışması gecesi: 15 soru, 4 joker. Biri sunar, biri yarışır, herkes telefonundan oy verir.
 Kurulum, sunucu ve hesap gerekmez.
 
+Türkçe: https://mrdarkrock.github.io/ekip-milyoner/ · Deutsch: https://mrdarkrock.github.io/ekip-milyoner/de/
+
 ## Nasıl oynanır
 
 1. Sunan kişi Pages linkini bilgisayarda açar, "Yarışmayı sun" der ve "Online oda aç" düğmesine basar.
@@ -21,12 +23,21 @@ Bazı okul, iş ve mobil ağlarda bu bağlantı engellenebilir.
 
 `js/sorular.js` içinde 15 zorluk basamağında 3.400'den fazla soru var. Bir kısmı [Kafa Kafaya](https://github.com/MrDarkRock/kafa-kafaya) oyunundan geliyor.
 Panelin altındaki "Soru arşivi" ile kendi soru dosyanı ekleyebilirsin. Dosya yalnızca senin tarayıcında saklanır.
+Almanca sorular `js/sorular-de.js` içinde (3.400'den fazla). Almanca sayfanın arşivi, sıralaması ve ayarları ayrı saklanır.
 Biçim: 15 listelik bir JSON, her soru `[soru, A, B, C, D, doğru şıkkın sırası (0-3)]`.
 
 ## Dosyalar
 
 - `js/sunucu.js`: oyun kuralları ve sunucu paneli. `js/misafir.js`: katılanların ekranı. `js/net.js`: bağlantı.
 - `js/ortak.js`: televizyon sahnesi ve sesler. `js/ekran.js`: HDMI ile bağlı televizyon penceresi. `js/ana.js`: giriş ve arşiv.
+
+- `de/index.html`: Almanca sayfa. Kod aynıdır, metinler `_('türkçe','almanca')` biçiminde yan yana durur.
+
+## Deutsch: Team Millionär
+
+Quizabend mit Familie und Freunden: 15 Fragen, 4 Joker, bis 1 Million Euro. Sicherheitsstufen sind 500 € und 16.000 €.
+Eine Person öffnet die deutsche Seite am Computer, klickt auf „Show moderieren“ und „Online-Raum öffnen“ und verschickt den Link.
+Die Spielregeln, Tasten und Einstellungen stehen im Spiel unter „Hilfe“.
 
 ## Haklar
 
